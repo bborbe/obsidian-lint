@@ -55,6 +55,14 @@ homebrew_casks:
       email: goreleaser@benjamin-borbe.de
     # The binary is unsigned; strip the download quarantine so it runs without a
     # Gatekeeper "unidentified developer" prompt on first use.
+    #
+    # `install_steps` is the current key — the older `install:` form is deprecated
+    # and makes `goreleaser check` exit 1. GoReleaser renders this block into the
+    # cask as `postflight_steps`, which is a cask-level DSL, not a GoReleaser key.
+    # Verified against the shipped, working `bborbe/homebrew-tap/Casks/vault-api.rb`,
+    # which carries the identical rendered block, and against a local
+    # `goreleaser release --snapshot` whose `dist/homebrew/Casks/obsidian-lint.rb`
+    # contains `postflight_steps do ... run "/usr/bin/xattr", args: [...], must_succeed: false`.
     hooks:
       post:
         install_steps: |
