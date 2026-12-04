@@ -1,0 +1,71 @@
+version: 2
+
+project_name: obsidian-lint
+
+builds:
+  - id: obsidian-lint
+    binary: obsidian-lint
+    main: .
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+
+archives:
+  - id: obsidian-lint
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+release:
+  github:
+    owner: bborbe
+    name: obsidian-lint
+
+  # `mode` governs the release NOTES only. This workflow is triggered by
+  # `release: published`, so the Release already exists with notes from the
+  # auto-release step. Keep them; `append` would stack goreleaser's generated
+  # commit list underneath on every run.
+  mode: keep-existing
+
+  # Retry safety. Assets upload before the cask step, so a run that fails at
+  # the cask leaves them behind and the next attempt dies with
+  # `422 Validation Failed [Code:already_exists]` until they are deleted by hand.
+  # This makes goreleaser delete and re-upload on 422.
+  replace_existing_artifacts: true
+
+homebrew_casks:
+  - name: obsidian-lint
+    description: "Lint an Obsidian vault: broken links, orphan pages and page-shape rules"
+    homepage: "https://github.com/bborbe/obsidian-lint"
+    repository:
+      owner: bborbe
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    commit_author:
+      name: goreleaser-bot
+      email: goreleaser@benjamin-borbe.de
+    # The binary is unsigned; strip the download quarantine so it runs without a
+    # Gatekeeper "unidentified developer" prompt on first use.
+    #
+    # `install_steps` is the current key — the older `install:` form is deprecated
+    # and makes `goreleaser check` exit 1. GoReleaser renders this block into the
+    # cask as `postflight_steps`, which is a cask-level DSL, not a GoReleaser key.
+    # Verified against the shipped, working `bborbe/homebrew-tap/Casks/vault-api.rb`,
+    # which carries the identical rendered block, and against a local
+    # `goreleaser release --snapshot` whose `dist/homebrew/Casks/obsidian-lint.rb`
+    # contains `postflight_steps do ... run "/usr/bin/xattr", args: [...], must_succeed: false`.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/obsidian-lint"], must_succeed: false
+          end
