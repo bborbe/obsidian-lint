@@ -5,6 +5,7 @@
 /.serena
 /CLAUDE.md
 /data
+/dist
 /vendor
 
 .gemini/
